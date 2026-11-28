@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fa-AF" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دست دو — بازار اجناس دست‌دوم افغانستان</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap">
+<style>
+:root{--bg:#f2f4f8;--card:#fff;--ink:#16213e;--mute:#5b6784;--line:#dde2ee;--lapis:#1c3f94;--lapis-ink:#fff;--gold:#e0a21b;--ok:#1d7a4d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1526;--card:#18213a;--ink:#eef1fa;--mute:#9aa6c6;--line:#2a3558;--lapis:#6d8fe8;--lapis-ink:#0f1526;--gold:#f0b83a;--ok:#4cc58b}}
+:root[data-theme="dark"]{--bg:#0f1526;--card:#18213a;--ink:#eef1fa;--mute:#9aa6c6;--line:#2a3558;--lapis:#6d8fe8;--lapis-ink:#0f1526;--gold:#f0b83a;--ok:#4cc58b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Vazirmatn",Tahoma,"Segoe UI",sans-serif;line-height:1.7}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--lapis);color:var(--lapis-ink);padding:20px 16px 22px}
+.wrap{max-width:980px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-weight:900;font-size:2rem;line-height:1.2;letter-spacing:0}
+.logo small{display:block;font-weight:400;font-size:.9rem;opacity:.85}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--gold);color:#2b1f00}
+.btn.alt{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.search{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.search input,.search select{flex:1 1 150px;min-width:0;border:0;border-radius:10px;padding:11px 12px;background:var(--card);color:var(--ink)}
+.search input{flex:3 1 220px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 4px;max-width:980px;margin:0 auto}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--lapis);color:var(--lapis-ink);border-color:var(--lapis)}
+main{padding:10px 16px 40px}
+.count{color:var(--mute);margin:8px 0 12px;font-size:.92rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:right;padding:0;display:flex;flex-direction:column}
+.item:focus-visible{outline:3px solid var(--gold)}
+.pic{height:120px;display:grid;place-items:center;font-size:3.4rem;background:color-mix(in srgb,var(--lapis) 12%,var(--card))}
+.info{padding:10px 12px 12px}
+.info h3{margin:0;font-size:1rem}
+.price{font-weight:900;color:var(--lapis);font-size:1.1rem;margin-top:2px}
+.meta{color:var(--mute);font-size:.85rem}
+.tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-top:6px;color:var(--mute)}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+dialog{border:0;border-radius:16px;padding:0;width:min(480px,94vw);background:var(--card);color:var(--ink);max-height:90vh}
+dialog::backdrop{background:rgba(10,15,30,.55)}
+.dlg{padding:18px}
+.dlg h2{margin:0 0 6px}
+.big{font-size:4rem;text-align:center;background:color-mix(in srgb,var(--lapis) 12%,var(--card));border-radius:12px;padding:10px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.row a{text-decoration:none;text-align:center;flex:1}
+label{display:block;margin-top:10px;font-weight:500;font-size:.92rem}
+.dlg input,.dlg select,.dlg textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--bg);margin-top:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;display:none;z-index:9}
+.seg{display:flex;gap:6px;margin-top:8px}.seg button{flex:1}
+.pfx{display:flex;direction:ltr}.pfx span{background:var(--line);padding:9px 11px;border-radius:10px 0 0 10px;margin-top:3px;border:1.5px solid var(--line)}.pfx input{border-radius:0 10px 10px 0!important;direction:ltr;text-align:left}
+.otp{letter-spacing:.5em;text-align:center;direction:ltr;font-size:1.4rem}
+.demo{background:color-mix(in srgb,var(--gold) 22%,var(--card));border:1px dashed var(--gold);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:.85rem}
+.err{color:#c0392b;font-size:.88rem;min-height:1.3em;margin-top:6px}
+.pic img,.big img{width:100%;height:100%;object-fit:cover;display:block}
+.big img{max-height:260px;border-radius:8px;margin-bottom:6px}
+.thumbs{display:flex;gap:6px;margin-top:6px}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+footer{text-align:center;color:var(--mute);font-size:.85rem;padding:0 16px 24px}
+.lk{background:none;border:0;color:var(--lapis);cursor:pointer;text-decoration:underline;padding:0;font-size:inherit}footer a{color:var(--lapis)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="logo">دست دو<small>بخر و بفروش؛ جنس دست‌دوم، قیمت دوست‌داشتنی</small></div>
+   <div style="display:flex;gap:6px"><button class="btn alt" id="acct" style="color:inherit;border-color:rgba(255,255,255,.5)">ورود</button><button class="btn" id="add">+ آگهی جدید</button></div>
+  </div>
+  <div class="search">
+   <input id="q" type="search" placeholder="جستجو: موبایل، فرش، موتر…" aria-label="جستجو">
+   <select id="city" aria-label="ولایت"></select>
+   <select id="sort" aria-label="ترتیب">
+    <option value="new">جدیدترین</option><option value="low">ارزان‌ترین</option><option value="high">گران‌ترین</option>
+   </select>
+  </div>
+ </div>
+</header>
+<nav class="chips" id="chips" aria-label="دسته‌ها"></nav>
+<main><div class="wrap">
+ <div class="count" id="count"></div>
+ <div class="grid" id="grid"></div>
+</div></main>
+<footer>قیمت‌ها به افغانی (؋) است. پیش از پرداخت، جنس را حضوری ببینید.<br><a href="/privacy.html">حریم خصوصی</a> | <a href="/terms.html">شرایط استفاده</a> <span id="delWrap"><button class="lk" id="delAcc" hidden>حذف حساب من</button></span></footer>
+
+<dialog id="view"><div class="dlg" id="viewBody"></div></dialog>
+<dialog id="form"><div class="dlg">
+ <h2>آگهی جدید</h2>
+ <label>عنوان<input id="f_title" maxlength="60" placeholder="مثلاً: لپ‌تاپ HP"></label>
+ <div class="two">
+  <label>قیمت (؋)<input id="f_price" type="number" min="0" inputmode="numeric"></label>
+  <label>حالت<select id="f_cond"><option>نو</option><option>مثل نو</option><option selected>خوب</option><option>قابل استفاده</option></select></label>
+ </div>
+ <div class="two">
+  <label>دسته<select id="f_cat"></select></label>
+  <label>ولایت<select id="f_city"></select></label>
+ </div>
+ <label>شماره تماس<input id="f_phone" type="tel" inputmode="tel" placeholder="07xxxxxxxx"></label>
+ <label>توضیح<textarea id="f_desc" rows="3" maxlength="300"></textarea></label>
+ <label>عکس (تا ۳ عکس)<input id="f_img" type="file" accept="image/*" multiple></label><div class="thumbs" id="thumbs"></div>
+ <div class="row"><button class="btn" id="save">ثبت آگهی</button><button class="btn alt" id="cancel">لغو</button></div>
+</div></dialog>
+<dialog id="auth"><div class="dlg" id="authBody"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
