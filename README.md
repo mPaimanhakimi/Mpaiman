@@ -3,7 +3,7 @@
 Flat repo (no folders). On every deploy, `build.mjs` creates the Netlify layout:
 - `dist/` static pages (index.html, app.js, privacy.html, terms.html, _headers)
 - `netlify/server/index.mjs` (from server.mjs)  = Express API on Netlify Server (Early Access)
-- `netlify/database/migrations/` (schema taken from server.mjs)  = Netlify Database (Postgres)
+- `netlify/database/migrations/` is committed in the repo (Netlify Database, Postgres). Never edit an applied migration; add a new one for schema changes.
 Photos are stored in Netlify Blobs.
 
 ## Environment variables (Netlify: Project configuration -> Environment variables)
