@@ -20,9 +20,8 @@ put("dist/_headers", `/*
 fs.mkdirSync("netlify/server", { recursive: true });
 fs.copyFileSync("server.mjs", "netlify/server/index.mjs");
 
-// 3) database migration, taken from the schema inside server.mjs (single source of truth)
-const src = fs.readFileSync("server.mjs", "utf8");
-const m = src.match(/\/\*SCHEMA-START\*\/\s*`([\s\S]*?)`\s*\/\*SCHEMA-END\*\//);
-if (!m) throw new Error("schema markers not found in server.mjs");
-put("netlify/database/migrations/20261207000000_init.sql", m[1].trim() + "\n");
+// 3) database migrations live in the repo at netlify/database/migrations/<version>_<name>/migration.sql.
+// Applied migrations must never be edited, renamed or regenerated; add new ones for schema changes.
+if (!fs.existsSync("netlify/database/migrations/20261207000000_init/migration.sql"))
+  throw new Error("missing applied migration netlify/database/migrations/20261207000000_init/migration.sql");
 console.log("build ok: dist/, netlify/server/index.mjs, netlify/database/migrations/");
