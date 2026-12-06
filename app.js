@@ -2,7 +2,7 @@
 var CATS=[["📱","موبایل و لوازم"],["💻","کمپیوتر"],["🛋️","اثاثیه خانه"],["🧶","فرش و گلیم"],["🚗","موتر و موترسایکل"],["👕","لباس"],["📚","کتاب"],["🔧","ابزار"]];
 var CITIES=["کابل","هرات","بلخ (مزار شریف)","قندهار","ننگرهار (جلال‌آباد)","کندز","بامیان","بدخشان","غزنی","پکتیا"];
 var ERR={invalid:"ورودی درست نیست",cooldown:"برای ارسال دوباره، یک دقیقه صبر کنید",locked:"به‌دلیل تلاش‌های ناموفق، موقتاً مسدود شد؛ ۱۵ دقیقه بعد دوباره امتحان کنید",too_many:"درخواست‌ها زیاد شد؛ کمی بعد دوباره امتحان کنید",send_failed:"ارسال کد ناموفق بود؛ دوباره امتحان کنید",expired:"کد منقضی شده؛ کد تازه بگیرید",bad_code:"کد اشتباه است",auth:"ابتدا وارد شوید",banned:"این حساب مسدود شده است",self:"آگهی خودتان را نمی‌توانید گزارش کنید",limit:"امروز بیش از حد آگهی ثبت کرده‌اید"};
-var items=[],cat=-1,user=null,blobs=[],pend=null;
+var SUPPORT="",items=[],cat=-1,user=null,blobs=[],pend=null;
 function $(i){return document.getElementById(i)}
 function msg(e){return (e&&ERR[e.error])||"خطا؛ دوباره امتحان کنید"}
 function api(p,o){o=o||{};o.credentials="same-origin";o.headers=Object.assign({"X-Requested-With":"dastdo"},o.headers||{});
@@ -24,7 +24,7 @@ function render(){
  var list=items.filter(function(x){return(cat<0||x.c===cat)&&(city<0||x.v===city)&&(!q||(x.t+" "+x.d).indexOf(q)>-1)});
  if(s==="low")list.sort(function(a,b){return a.p-b.p});else if(s==="high")list.sort(function(a,b){return b.p-a.p});
  $("count").textContent=list.length+" آگهی";
- $("grid").innerHTML=list.length?list.map(function(x){return '<button class="item" data-id="'+x.id+'"><div class="pic">'+(x.img&&okImg(x.img[0])?'<img alt="" loading="lazy" src="'+x.img[0]+'">':CATS[x.c][0])+'</div><div class="info"><h3>'+esc(x.t)+'</h3><div class="price">'+fmt(x.p)+'</div><div class="meta">'+CITIES[x.v]+'</div><span class="tag">'+esc(x.s)+'</span></div></button>'}).join(""):'<div class="empty" style="grid-column:1/-1">آگهی‌ای پیدا نشد. فیلتر را تغییر بدهید یا آگهی خودتان را ثبت کنید.</div>';
+ $("grid").innerHTML=list.length?list.map(function(x){return '<button class="item'+(x.vip?' vip':'')+'" data-id="'+x.id+'">'+(x.vip?'<span class="star">⭐ ویژه</span>':'')+'<div class="pic">'+(x.img&&okImg(x.img[0])?'<img alt="" loading="lazy" src="'+x.img[0]+'">':CATS[x.c][0])+'</div><div class="info"><h3>'+esc(x.t)+'</h3><div class="price">'+fmt(x.p)+'</div><div class="meta">'+CITIES[x.v]+'</div><span class="tag">'+esc(x.s)+'</span></div></button>'}).join(""):'<div class="empty" style="grid-column:1/-1">آگهی‌ای پیدا نشد. فیلتر را تغییر بدهید یا آگهی خودتان را ثبت کنید.</div>';
 }
 ["q","city","sort"].forEach(function(i){$(i).addEventListener("input",render)});
 function load(){return api("/api/listings").then(function(l){items=l;render()}).catch(function(){$("count").textContent="اتصال به سرور برقرار نشد"})}
@@ -33,10 +33,11 @@ $("grid").addEventListener("click",function(e){var b=e.target.closest(".item");i
  var x=items.filter(function(i){return i.id===+b.dataset.id})[0];if(!x)return;
  var imgs=(x.img||[]).filter(okImg).map(function(s){return '<img alt="" src="'+s+'">'}).join("");
  var act=x.ph?'<a class="btn" href="tel:'+esc(x.ph)+'">تماس با فروشنده</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/'+esc(x.ph.replace(/\D/g,""))+'">واتساپ</a>':'<button class="btn" id="needLogin">ورود برای دیدن شماره تماس</button>';
- $("viewBody").innerHTML='<div class="big">'+(imgs||CATS[x.c][0])+'</div><h2>'+esc(x.t)+'</h2><div class="price">'+fmt(x.p)+'</div><div class="meta">'+CITIES[x.v]+" — "+CATS[x.c][1]+" — حالت: "+esc(x.s)+'</div><p>'+esc(x.d||"")+'</p><div class="row">'+act+(x.mine?'<button class="btn alt" id="delV">حذف آگهی</button>':"")+(!x.mine&&user?'</div><div class="row"><select id="rsn" aria-label="دلیل گزارش"><option value="scam">فریب یا کلاهبرداری</option><option value="illegal">جنس ممنوع یا غیرقانونی</option><option value="abuse">محتوای نامناسب</option><option value="other">دلیل دیگر</option></select><button class="btn alt" id="rep">گزارش آگهی</button><button class="btn alt" id="blk">مسدود کردن فروشنده</button>':"")+'<button class="btn alt" id="closeV">بستن</button></div>';
+ $("viewBody").innerHTML='<div class="big">'+(imgs||CATS[x.c][0])+'</div><h2>'+esc(x.t)+'</h2><div class="price">'+fmt(x.p)+'</div><div class="meta">'+CITIES[x.v]+" — "+CATS[x.c][1]+" — حالت: "+esc(x.s)+'</div><p>'+esc(x.d||"")+'</p><div class="row">'+act+(x.mine?'<button class="btn alt" id="delV">حذف آگهی</button>'+(SUPPORT?'<button class="btn" id="vipV">⭐ ویژه کردن آگهی</button>':""):"")+(!x.mine&&user?'</div><div class="row"><select id="rsn" aria-label="دلیل گزارش"><option value="scam">فریب یا کلاهبرداری</option><option value="illegal">جنس ممنوع یا غیرقانونی</option><option value="abuse">محتوای نامناسب</option><option value="other">دلیل دیگر</option></select><button class="btn alt" id="rep">گزارش آگهی</button><button class="btn alt" id="blk">مسدود کردن فروشنده</button>':"")+'<button class="btn alt" id="closeV">بستن</button></div>';
  $("view").showModal();$("closeV").onclick=function(){$("view").close()};
  if($("needLogin"))$("needLogin").onclick=function(){$("view").close();openAuth()};
  if($("delV"))$("delV").onclick=function(){if(!confirm("این آگهی حذف شود؟"))return;api("/api/listings/"+x.id,{method:"DELETE"}).then(function(){$("view").close();toast("آگهی حذف شد");load()}).catch(function(er){toast(msg(er))})};
+ if($("vipV"))$("vipV").onclick=function(){window.open("https://wa.me/"+SUPPORT+"?text="+encodeURIComponent("سلام، می‌خواهم آگهی شماره "+x.id+" را در دست دو «ویژه» کنم."),"_blank","noopener")};
  if($("rep"))$("rep").onclick=function(){jpost("/api/listings/"+x.id+"/report",{reason:$("rsn").value}).then(function(){$("view").close();toast("گزارش شما ثبت شد؛ متشکریم");load()}).catch(function(er){toast(msg(er))})};
  if($("blk"))$("blk").onclick=function(){if(!confirm("آگهی‌های این فروشنده دیگر به شما نشان داده نشود؟"))return;jpost("/api/listings/"+x.id+"/block-seller",{}).then(function(){$("view").close();toast("فروشنده مسدود شد");load()}).catch(function(er){toast(msg(er))})}
 });
@@ -82,5 +83,5 @@ function step2(){
   jpost("/api/auth/verify",{channel:pend.channel,id:pend.id,code:$("a_code").value}).then(function(){pend=null;$("auth").close();toast("خوش آمدید");return api("/api/me")}).then(function(r){user=r.user;showAcct();load()})
   .catch(function(e){$("a_err").textContent=msg(e)+(e&&e.error==="bad_code"?" ("+e.left+" تلاش باقی مانده)":"");$("a_ok").disabled=false;if(e&&e.error==="locked")setTimeout(function(){$("auth").close()},2500)})}}
 
-chips();showAcct();
+chips();showAcct();api("/api/config").then(function(c){SUPPORT=c.support||""}).catch(function(){});
 api("/api/me").then(function(r){user=r.user;showAcct()}).catch(function(){}).then(load);
