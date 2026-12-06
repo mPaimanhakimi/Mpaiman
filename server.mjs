@@ -13,7 +13,9 @@ import { getStore } from "@netlify/blobs";
 pg.types.setTypeParser(20, (v) => parseInt(v, 10)); // BIGINT / COUNT(*) -> JS number
 
 const SECRET = process.env.OTP_SECRET || "";
-if (SECRET.length < 32) { console.error("OTP_SECRET (32+ chars) is required."); process.exit(1); }
+// Never exit at startup: a crashed entry file makes Netlify Server fail to start (500). Login is disabled instead.
+const AUTH_READY = SECRET.length >= 32;
+if (!AUTH_READY) console.error("OTP_SECRET (32+ chars) is not set: login endpoints are disabled until it is configured.");
 const DEV = process.env.DEV_CODES === "1";            // 1 = print login codes in the server log instead of sending them
 const SMS = process.env.SMS_PROVIDER || "console", MAIL = process.env.MAIL_PROVIDER || "console";
 const ADMIN = process.env.ADMIN_TOKEN || "";
@@ -86,6 +88,7 @@ app.use(ah(async (req, res, next) => {
   }
   next();
 }));
+app.use("/api/auth", (req, res, next) => AUTH_READY ? next() : res.status(503).json({ error: "not_configured" }));
 const needAuth = (req, res, next) => req.user ? next() : res.status(401).json({ error: "auth" });
 
 app.post("/api/auth/request", authLimiter, ah(async (req, res) => {
