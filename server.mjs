@@ -3,7 +3,6 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import multer from "multer";
-import sharp from "sharp";
 import pg from "pg";
 import nodemailer from "nodemailer";
 import crypto from "node:crypto";
@@ -13,17 +12,17 @@ import { getStore } from "@netlify/blobs";
 pg.types.setTypeParser(20, (v) => parseInt(v, 10)); // BIGINT / COUNT(*) -> JS number
 
 const SECRET = process.env.OTP_SECRET || "";
-// Never exit at startup: a crashed entry file makes Netlify Server fail to start (500). Login is disabled instead.
-const AUTH_READY = SECRET.length >= 32;
-if (!AUTH_READY) console.error("OTP_SECRET (32+ chars) is not set: login endpoints are disabled until it is configured.");
 const DEV = process.env.DEV_CODES === "1";            // 1 = print login codes in the server log instead of sending them
 const SMS = process.env.SMS_PROVIDER || "console", MAIL = process.env.MAIL_PROVIDER || "console";
 const ADMIN = process.env.ADMIN_TOKEN || "";
 
-const files = getStore("uploads");                     // Netlify Blobs: listing photos
-const pool = new pg.Pool({ connectionString: getConnectionString(), max: 5, idleTimeoutMillis: 20000 });
-pool.on("error", (e) => console.error("pg pool error:", e.message));
-const q = (text, params = []) => pool.query(text, params);
+let _store; const store = () => (_store ??= getStore("uploads")); // Netlify Blobs: listing photos (created on first use)
+let _pool;
+const getPool = () => {
+  if (!_pool) { _pool = new pg.Pool({ connectionString: getConnectionString(), max: 5, idleTimeoutMillis: 20000 }); _pool.on("error", (e) => console.error("pg pool error:", e.message)); }
+  return _pool;
+};
+const q = (text, params = []) => getPool().query(text, params);
 const one = async (text, params = []) => (await q(text, params)).rows[0];
 
 const SCHEMA = /*SCHEMA-START*/ `
@@ -34,10 +33,13 @@ CREATE TABLE IF NOT EXISTS listings(id SERIAL PRIMARY KEY, user_id INTEGER NOT N
 CREATE TABLE IF NOT EXISTS reports(listing_id INTEGER, reporter_id INTEGER, reason TEXT, created BIGINT, PRIMARY KEY(listing_id, reporter_id));
 CREATE TABLE IF NOT EXISTS blocks(user_id INTEGER, blocked_id INTEGER, PRIMARY KEY(user_id, blocked_id));
 ` /*SCHEMA-END*/;
-const ready = q(SCHEMA).catch((e) => console.error("schema check failed:", e.message)); // no-op when the migration already created the tables
+let _ready;
+const ready = () => (_ready ??= q(SCHEMA).catch((e) => { console.error("schema check failed:", e.message); _ready = null; })); // no-op when the migration already created the tables
 
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
-const hmac = (code, ident) => crypto.createHmac("sha256", SECRET).update(ident + "|" + code).digest("hex");
+const hmac = (code, ident) => { if (SECRET.length < 32) throw new Error("OTP_SECRET is missing or shorter than 32 characters"); return crypto.createHmac("sha256", SECRET).update(ident + "|" + code).digest("hex"); };
+let sharpMod; // loaded only when a photo is uploaded, so a native-module problem can never stop the server from starting
+const getSharp = async () => (sharpMod ??= (await import("sharp")).default);
 const toAB = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -73,13 +75,20 @@ app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false })); // page CSP comes from dist/_headers
 app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
+const clean = (e) => String((e && e.message) || e).replace(/postgres(ql)?:\/\/\S+/gi, "[url]").slice(0, 200);
+app.get("/api/health", ah(async (req, res) => {
+  const out = { node: process.version, otpSecretOk: SECRET.length >= 32, devCodes: DEV, db: "?", blobs: "?" };
+  try { await getPool().query("SELECT 1"); out.db = "ok"; } catch (e) { out.db = clean(e); }
+  try { await store().get("health-check"); out.blobs = "ok"; } catch (e) { out.blobs = clean(e); }
+  res.json(out);
+}));
 const ipKey = (req) => req.get("x-nf-client-connection-ip") || (req.get("x-forwarded-for") || "").split(",")[0].trim() || req.ip || "unknown";
 const limiter = (windowMs, limit) => rateLimit({ windowMs, limit, standardHeaders: true, legacyHeaders: false, keyGenerator: ipKey, validate: false, message: { error: "too_many" } });
 app.use("/api", limiter(60e3, 120));
 const authLimiter = limiter(15 * 60e3, 20);
 // CSRF: SameSite=Strict cookie + required custom header on every write request
 app.use("/api", (req, res, next) => (req.method !== "GET" && req.get("X-Requested-With") !== "dastdo") ? res.status(403).json({ error: "csrf" }) : next());
-app.use(ah(async (req, res, next) => { await ready; next(); }));
+app.use(ah(async (req, res, next) => { await ready(); next(); }));
 app.use(ah(async (req, res, next) => {
   req.user = null; const t = req.cookies.sid;
   if (typeof t === "string" && t.length === 64) {
@@ -88,7 +97,6 @@ app.use(ah(async (req, res, next) => {
   }
   next();
 }));
-app.use("/api/auth", (req, res, next) => AUTH_READY ? next() : res.status(503).json({ error: "not_configured" }));
 const needAuth = (req, res, next) => req.user ? next() : res.status(401).json({ error: "auth" });
 
 app.post("/api/auth/request", authLimiter, ah(async (req, res) => {
@@ -143,7 +151,7 @@ app.get("/api/config", (req, res) => res.json({ support: (process.env.SUPPORT_WH
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 6 * 1024 * 1024, files: 3, fields: 12 },
   fileFilter: (q2, f, cb) => cb(null, /^image\//.test(f.mimetype)) });
 const CONDS = ["نو", "مثل نو", "خوب", "قابل استفاده"];
-const delPhotos = (imgsJson) => JSON.parse(imgsJson || "[]").forEach((s) => files.delete(String(s).split("/").pop()).catch(() => {}));
+const delPhotos = (imgsJson) => JSON.parse(imgsJson || "[]").forEach((s) => store().delete(String(s).split("/").pop()).catch(() => {}));
 
 app.get("/api/listings", ah(async (req, res) => {
   const uid = req.user ? req.user.id : 0;
@@ -159,16 +167,17 @@ app.post("/api/listings", needAuth, upload.array("images", 3), ah(async (req, re
   if ((await one("SELECT COUNT(*) n FROM listings WHERE user_id=$1 AND created>$2", [req.user.id, Date.now() - 864e5])).n >= 10) return res.status(429).json({ error: "limit" });
   const saved = [];
   try {
+    const sharp = (req.files || []).length ? await getSharp() : null;
     for (const f of req.files || []) {
       const name = crypto.randomBytes(16).toString("hex") + ".jpg"; // re-encoded: strips EXIF/GPS and any embedded payload
       const out = await sharp(f.buffer).rotate().resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 75 }).toBuffer();
-      await files.set(name, toAB(out));
+      await store().set(name, toAB(out));
       saved.push("/uploads/" + name);
     }
-  } catch (e) { saved.forEach((s) => files.delete(s.split("/").pop()).catch(() => {})); return res.status(400).json({ error: "invalid" }); }
+  } catch (e) { saved.forEach((s) => store().delete(s.split("/").pop()).catch(() => {})); return res.status(400).json({ error: "invalid" }); }
   const r = await one("INSERT INTO listings(user_id,t,p,c,v,s,d,ph,imgs,created) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id",
     [req.user.id, t, p, c, v, b.s, d, ph, JSON.stringify(saved), Date.now()]);
-  res.json({ ok: true, id: r.id });
+  res.json({ ok: true, id: r.id, photos: saved.length });
 }));
 
 app.delete("/api/listings/:id", needAuth, ah(async (req, res) => {
@@ -201,7 +210,7 @@ app.post("/api/listings/:id/block-seller", needAuth, ah(async (req, res) => {
 async function eraseUser(uid) {
   const imgs = (await q("SELECT imgs FROM listings WHERE user_id=$1", [uid])).rows;
   const u = await one("SELECT ident, banned FROM users WHERE id=$1", [uid]);
-  const c = await pool.connect();
+  const c = await getPool().connect();
   try {
     await c.query("BEGIN");
     await c.query("DELETE FROM listings WHERE user_id=$1", [uid]);
@@ -249,7 +258,7 @@ app.post("/admin/users/:id/ban", adminOnly, ah(async (req, res) => {
 /* ---- listing photos (stored in Netlify Blobs) ---- */
 app.get("/uploads/:name", ah(async (req, res) => {
   if (!/^[a-f0-9]{32}\.jpg$/.test(req.params.name)) return res.status(404).end();
-  const ab = await files.get(req.params.name, { type: "arrayBuffer" });
+  const ab = await store().get(req.params.name, { type: "arrayBuffer" });
   if (!ab) return res.status(404).end();
   res.set({ "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=604800, immutable" });
   res.send(Buffer.from(ab));
